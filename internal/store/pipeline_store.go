@@ -28,7 +28,11 @@ func NewPipelineStore() *PipelineStore {
 	}
 }
 
+// cloneEntry 深拷贝 PipelineEntry，使存储层持有独立于调用方缓冲区的固定快照。
+// Payload 是切片，复制结构体只会复制切片头（仍指向同一底层数组）：
+// 调用方继续复用缓冲区会改动已保存内容，并引发并发读写竞争，因此必须复制底层数组。
 func cloneEntry(entry PipelineEntry) PipelineEntry {
+	entry.Payload = append([]byte(nil), entry.Payload...)
 	return entry
 }
 

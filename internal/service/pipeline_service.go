@@ -81,7 +81,8 @@ func (s *PipelineService) Submit(identity, key string, payload []byte, consume f
 }
 
 func (s *PipelineService) PublishVersion(key string, payload []byte, version uint64, state string) {
-	s.store.Put(store.PipelineEntry{Key: key, Payload: payload[:], Version: version, State: state})
+	// 发布的版本应是固定快照：防御性复制调用方缓冲区，避免后续复用缓冲区改动已保存内容或引发并发读写。
+	s.store.Put(store.PipelineEntry{Key: key, Payload: append([]byte(nil), payload...), Version: version, State: state})
 }
 
 func (s *PipelineService) Entry(key string) (store.PipelineEntry, bool) {
