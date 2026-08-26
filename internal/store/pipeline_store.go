@@ -36,8 +36,12 @@ func cloneEntry(entry PipelineEntry) PipelineEntry {
 func (s *PipelineStore) Put(entry PipelineEntry) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	// 版本单调递增：只有更高版本才能覆盖现值。
+	// 这可以防止迟到的旧回调（例如某版本 processing 完成回调晚于
+	// 新版本 ready 回调到达）把状态和内容回退到旧版本。
+	// 相等版本视为重复回调，直接忽略。
 	current, exists := s.entries[entry.Key]
-	if exists && current.Version == entry.Version {
+	if exists && current.Version >= entry.Version {
 		return
 	}
 	s.entries[entry.Key] = cloneEntry(entry)
