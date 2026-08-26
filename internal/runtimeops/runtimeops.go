@@ -79,7 +79,10 @@ func FanOut(ctx context.Context, items []BatchItem, workers int, call Call) []Ba
 				if !ok {
 					return
 				}
-				data, err := Invoke(context.Background(), item.Payload, call)
+				// Propagate the fan-out context so an in-flight adapter call can be
+				// interrupted on cancellation. Using context.Background() here would
+				// leave the worker blocked inside the call until it completes on its own.
+				data, err := Invoke(ctx, item.Payload, call)
 				select {
 				case results <- BatchResult{Index: item.Index, Data: data, Err: err}:
 				case <-ctx.Done():

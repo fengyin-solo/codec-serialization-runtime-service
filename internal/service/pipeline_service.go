@@ -45,7 +45,11 @@ func (s *PipelineService) ConvertBatch(ctx context.Context, payloads [][]byte, w
 	for i, payload := range payloads {
 		items[i] = runtimeops.BatchItem{Index: i, Payload: append([]byte(nil), payload...)}
 	}
-	results := runtimeops.FanOut(context.Background(), items, workers, call)
+	// Fan out with the request context so a slow batch can be cancelled and the
+	// handler returns promptly. Using context.Background() here would detach
+	// the work from the request: cancellation would be ignored and ConvertBatch
+	// would block until every worker finished on its own.
+	results := runtimeops.FanOut(ctx, items, workers, call)
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
