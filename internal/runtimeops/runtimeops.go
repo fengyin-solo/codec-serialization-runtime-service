@@ -2,6 +2,7 @@ package runtimeops
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 )
@@ -15,9 +16,14 @@ type TemporaryError struct {
 func (e *TemporaryError) Error() string { return e.Err.Error() }
 func (e *TemporaryError) Unwrap() error { return e.Err }
 
+// IsTemporary reports whether err (or any error it wraps) is a retryable
+// temporary failure. It must unwrap, because callers commonly wrap adapter
+// errors (e.g. fmt.Errorf("codec adapter: %w", err)) before retry inspects
+// them — otherwise a temporary "busy" error looks permanent and Retry gives up
+// after the first attempt.
 func IsTemporary(err error) bool {
-	target, ok := err.(*TemporaryError)
-	return ok && target.Temporary
+	var target *TemporaryError
+	return errors.As(err, &target) && target.Temporary
 }
 
 type Call func(context.Context, []byte) ([]byte, error)
